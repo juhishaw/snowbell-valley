@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Make a card link · Snowbell Valley</title>
+<style>
+  :root { --red: #c42b35; --deep: #a31d27; --ink: #2c3550; --cream: #fffaf2; --line: #ddcdbd; }
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100vh; padding: 40px 20px; background: #1f3163; color: var(--ink); font: 17px/1.45 "Arial Rounded MT Bold", ui-rounded, "SF Pro Rounded", Nunito, system-ui, sans-serif; }
+  main { max-width: 540px; margin: 0 auto; padding: 30px 28px 28px; background: var(--cream); border: 6px solid var(--red); border-radius: 28px; }
+  h1 { font-size: 30px; line-height: 1.15; color: var(--red); }
+  .lead { margin: 8px 0 24px; }
+  label { display: block; margin-bottom: 6px; }
+  input, textarea { display: block; width: 100%; padding: 12px 14px; font: inherit; color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: 14px; }
+  textarea { min-height: 104px; resize: vertical; }
+  .field { margin-bottom: 18px; }
+  .count { margin-top: 4px; font-size: 14px; text-align: right; }
+  #link { font-size: 15px; font-family: ui-monospace, Menlo, monospace; min-height: 84px; background: #f6ece0; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  button, .row a { min-height: 48px; padding: 0 22px; display: inline-flex; align-items: center; font: inherit; border: 0; border-radius: 999px; cursor: pointer; text-decoration: none; color: var(--ink); background: #efe2d5; }
+  button:hover, .row a:hover { background: #e6d5c5; }
+  button.go { color: #fff; background: var(--red); }
+  button.go:hover { background: var(--deep); }
+  :focus-visible { outline: 3px solid #2f6fb2; outline-offset: 2px; }
+  h2 { margin-bottom: 10px; font-size: 17px; }
+  .who { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .who button { min-height: 44px; padding: 0 16px; font-size: 15px; }
+  .who button[aria-pressed="true"] { color: #fff; background: var(--ink); }
+  .list { display: grid; gap: 8px; }
+  .list button { width: 100%; min-height: 48px; padding: 11px 16px; text-align: left; font-size: 16px; background: #fff; border: 2px solid var(--line); border-radius: 14px; }
+  .list button:hover { background: #fdf3e8; }
+  .list button[aria-pressed="true"] { border-color: var(--red); background: #fdeeea; }
+  #said { min-height: 25px; margin-top: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Make a card link</h1>
+  <p class="lead">Add a name and a few words. They appear on the opening card.</p>
+  <div class="field"><label for="name">Name</label><input id="name" maxlength="40" autocomplete="off" placeholder="Priya"></div>
+  <div class="field"><label for="note">Your note</label><textarea id="note" maxlength="160" placeholder="Thank you for a lovely year."></textarea><p class="count" id="count">160 characters left</p></div>
+  <section class="field" aria-labelledby="ideas">
+    <h2 id="ideas">Or pick a caption</h2>
+    <div class="who" id="who" role="group" aria-label="Who is it for?"></div>
+    <div class="list" id="list"></div>
+  </section>
+  <div class="field"><label for="link">Link to send</label><textarea id="link" readonly></textarea></div>
+  <div class="row"><button class="go" id="copy">Copy link</button><a id="see" target="_blank" rel="noopener">See the card</a><button id="next">Next person</button></div>
+  <p id="said" role="status"></p>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id), CARD = 'https://snowbell-valley.vercel.app/';
+  // Chat apps cut a link short at punctuation, so that gets encoded too
+  const safe = (t) => encodeURIComponent(t.replace(/\s+/g, ' ').trim()).replace(/[!'()*.~_-]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+  const CAPTIONS = {
+    Family: [
+      'Wherever we all are tonight, my heart is at our table. I love you 🏡❤️',
+      'Everything warm in me started with you. Thank you for being my home 🤗🎄',
+      'Growing up with you is still my favourite gift 🎁💛',
+      'Save me a hug and the comfiest seat. I miss our noisy Christmases 🥰✨',
+      'Thank you for all the love you give without ever keeping count ❤️🌟',
+    ],
+    Friends: [
+      'You make ordinary days feel like holidays. So glad you’re mine 🎄💛',
+      'Thank you for every laugh, every late call and every “I’m here” 🤗✨',
+      'Of all the good things this year brought, you’re near the top 🌟❤️',
+      'Friends like you are the lights on the tree 🎄✨',
+      'Here’s to us, more cocoa and many more silly stories ☕️😄❤️',
+    ],
+    'Someone special': [
+      'My favourite place this Christmas is right beside you ❤️✨',
+      'You’re the warmest part of my winter ☃️💕',
+      'I’d choose you again in every season, but especially this one 🎄❤️',
+      'All I hoped for this year already has your smile 🥰🎁',
+      'Every little light tonight reminds me of you ✨💛',
+    ],
+    'Far away': [
+      'So many miles between us, and still you feel close. Sending the biggest hug 🤗🌍',
+      'I made you a little village so we could be somewhere together 🏡❄️❤️',
+      'Look up tonight. We’re under the same stars 🌟💛',
+      'Missing you a little extra today. Come home soon 🎄🥰',
+    ],
+    'A hard year': [
+      'You carried so much this year. I hope tonight is gentle with you 🕯️❤️',
+      'No need to be merry. Just know that you’re loved 🤍✨',
+      'Thinking of you, and of everyone we miss today 🕯️💛',
+      'Softer days are coming. I’ll be right here until they do 🌟🤗',
+    ],
+    Work: [
+      'Thank you for your kindness this year. It made the busy days lighter ✨🎄',
+      'Working with you has been a real joy. Rest well, you’ve earned it ☕️🌟',
+      'Wishing you slow mornings, good food and no meetings 😄🎁',
+    ],
+    Anyone: [
+      'May your home be warm, your cocoa sweet and your heart full ☕️❤️',
+      'A little snow, a little sparkle and a lot of love from me to you ❄️✨💛',
+      'Thank you for being a bright spot in my year 🌟🎄',
+      'Wishing you peace tonight and something lovely tomorrow 🕯️🎁',
+    ],
+  };
+  let group = 'Family', own = '';
+  const chip = (text, on, click) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.setAttribute('aria-pressed', on); b.onclick = click; return b; };
+  const ready = (t) => Object.values(CAPTIONS).some((l) => l.includes(t));
+  function showCaptions() {
+    $('who').replaceChildren(...Object.keys(CAPTIONS).map((g) => chip(g, g === group, () => { group = g; showCaptions(); [...$('who').children].find((b) => b.textContent === g).focus(); })));
+    $('list').replaceChildren(...CAPTIONS[group].map((t) => chip(t, $('note').value === t, () => pick(t))));
+  }
+  function pick(t) {                 // a second tap brings back whatever was typed before
+    const note = $('note'), off = note.value === t; if (!ready(note.value)) own = note.value; note.value = off ? own : t; update();
+    $('said').textContent = off ? '' : own ? 'Added. Tap it again to get your own words back.' : 'Added to your note. Change any words you like.';
+    [...$('list').children].find((b) => b.textContent === t).focus();
+  }
+  function update() {
+    const parts = []; if ($('name').value.trim()) parts.push('to=' + safe($('name').value)); if ($('note').value.trim()) parts.push('note=' + safe($('note').value));
+    $('link').value = $('see').href = CARD + (parts.length ? '?' + parts.join('&') : ''); $('count').textContent = `${160 - $('note').value.length} characters left`; $('said').textContent = ''; showCaptions();
+  }
+  $('name').oninput = $('note').oninput = update; $('link').onfocus = () => $('link').select();
+  $('copy').onclick = async () => {
+    let ok = true; try { await navigator.clipboard.writeText($('link').value); } catch { $('link').select(); ok = document.execCommand('copy'); }
+    $('said').textContent = ok ? 'Copied. Paste it into your chat.' : 'Select the link above and copy it.';
+  };
+  $('next').onclick = () => { $('name').value = $('note').value = own = ''; update(); $('name').focus(); };
+  update();
+</script>
+</body>
+</html>
